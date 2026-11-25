@@ -33,23 +33,28 @@ class AgentClient:
         settings = get_settings()
         self.enabled = settings.agent_enabled if enabled is None else enabled
         self.runtime_arn = runtime_arn if runtime_arn is not None else settings.agent_runtime_arn
+        self._timeout_s = settings.agent_timeout_s
         self._client = boto_client
-        if self._client is None and self.is_configured:
-            # The graph makes several LLM/AWS calls, so allow longer than boto's default read.
-            self._client = get_session().client(
-                "bedrock-agentcore",
-                config=Config(read_timeout=settings.agent_timeout_s, retries={"max_attempts": 1}),
-            )
 
     @property
     def is_configured(self) -> bool:
         return bool(self.enabled and self.runtime_arn and self.runtime_arn.startswith("arn:"))
 
+    def _get_client(self):
+        """Created on first use, inside triage's try: a missing AWS_PROFILE raises here."""
+        if self._client is None:
+            # The graph makes several LLM/AWS calls, so allow longer than boto's default read.
+            self._client = get_session().client(
+                "bedrock-agentcore",
+                config=Config(read_timeout=self._timeout_s, retries={"max_attempts": 1}),
+            )
+        return self._client
+
     def triage(self, text: str, campaign_def_lang: str, donor_name: str) -> TriageResult | None:
         if not self.is_configured:
             return None
         try:
-            resp = self._client.invoke_agent_runtime(
+            resp = self._get_client().invoke_agent_runtime(
                 agentRuntimeArn=self.runtime_arn,
                 runtimeSessionId=str(uuid.uuid4()),   # must be >= 33 chars; a UUID is 36
                 payload=json.dumps({

@@ -32,8 +32,6 @@ class MemoryClient:
     def __init__(self, boto_client=None, memory_id: str | None = None):
         self.memory_id = memory_id if memory_id is not None else get_settings().agentcore_memory_id
         self._client = boto_client
-        if self._client is None and self.memory_id:
-            self._client = get_client("bedrock-agentcore")
 
     def save_exchange(self, donor, campaign_id: int, inbound_text: str, reply_text: str) -> bool:
         """Record the donor's message and the approved reply. Returns True if saved.
@@ -42,7 +40,9 @@ class MemoryClient:
         if not self.memory_id or not actor:
             return False
         try:
-            self._client.create_event(
+            # Created here, not in __init__: a missing AWS_PROFILE raises on creation.
+            client = self._client or get_client("bedrock-agentcore")
+            client.create_event(
                 memoryId=self.memory_id,
                 actorId=actor,
                 sessionId=f"campaign-{campaign_id}",

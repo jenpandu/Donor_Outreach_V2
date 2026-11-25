@@ -12,7 +12,7 @@ from donor_outreach.clients.translate import TranslateClient
 from donor_outreach.clients.comprehend import ComprehendClient
 from donor_outreach.clients.memory import MemoryClient
 from donor_outreach.clients.agent import AgentClient
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 from donor_outreach.errors import ConflictError, NotFoundError, ValidationFailedError
 from sqlalchemy import or_
 
@@ -50,6 +50,10 @@ def find_message_by_id(message_id: int) -> MessageRead:
 
 CONFIDENCE_THRESHOLD = 0.5
 
+# AWS failures never block saving a message. Catch both families: ClientError (AWS answered
+# with an error) and BotoCoreError (AWS was never reached). Clients are created inside the
+# try blocks too, because a missing AWS_PROFILE raises there.
+
 
 def create_outbound_message(campaign_id: int, message: dict) -> MessageRead | None:
     campaign = db.session.get(Campaign, campaign_id)
@@ -61,14 +65,14 @@ def create_outbound_message(campaign_id: int, message: dict) -> MessageRead | No
     if valid_message.target_language == campaign.def_lang:
         translated_text = valid_message.original_text
     else:
-        translator = TranslateClient()
         try:
+            translator = TranslateClient()
             translated_text = translator.translate_text(
                 text=valid_message.original_text,
                 src_lang=campaign.def_lang,
                 trg_lang=valid_message.target_language,
             )
-        except ClientError:
+        except (BotoCoreError, ClientError):
             translated_text = None
 
     new_message = Message(
@@ -126,23 +130,23 @@ def create_inbound_message(campaign_id: int, message: dict) -> MessageRead | Non
 
 def _detect_and_translate_v1(text: str, def_lang: str) -> tuple[str, str | None]:
     """v1 inbound path: Comprehend detection + Translate into the campaign language."""
-    comprehend = ComprehendClient()
     try:
+        comprehend = ComprehendClient()
         detected_language, confidence = comprehend.detect_language(text)
         if confidence < CONFIDENCE_THRESHOLD:
             detected_language = def_lang
-    except ClientError:
+    except (BotoCoreError, ClientError):
         detected_language = def_lang
 
     if detected_language == def_lang:
         return detected_language, text
 
-    translator = TranslateClient()
     try:
+        translator = TranslateClient()
         return detected_language, translator.translate_text(
             text=text, src_lang=detected_language, trg_lang=def_lang
         )
-    except ClientError:
+    except (BotoCoreError, ClientError):
         return detected_language, None
 
 def update_message(message_id: int, message: dict) -> MessageRead:
@@ -162,12 +166,12 @@ def update_message(message_id: int, message: dict) -> MessageRead:
         if record.direction == MessageDirection.OUTBOUND:
             source_lang, target_lang = campaign.def_lang, record.target_language
         else:
-            comprehend = ComprehendClient()
             try:
+                comprehend = ComprehendClient()
                 detected_language, confidence = comprehend.detect_language(record.original_text)
                 if confidence < CONFIDENCE_THRESHOLD:
                     detected_language = campaign.def_lang
-            except ClientError:
+            except (BotoCoreError, ClientError):
                 detected_language = campaign.def_lang
             record.original_language = detected_language
             source_lang, target_lang = detected_language, campaign.def_lang
@@ -175,12 +179,12 @@ def update_message(message_id: int, message: dict) -> MessageRead:
         if source_lang == target_lang:
             record.translated_text = record.original_text
         else:
-            translator = TranslateClient()
             try:
+                translator = TranslateClient()
                 record.translated_text = translator.translate_text(
                     text=record.original_text, src_lang=source_lang, trg_lang=target_lang
                 )
-            except ClientError:
+            except (BotoCoreError, ClientError):
                 record.translated_text = None
 
     db.session.commit()
