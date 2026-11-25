@@ -21,4 +21,7 @@ ENV PYTHONUNBUFFERED=1
 
 EXPOSE 5000
 
-CMD ["sh", "-c", "flask --app donor_outreach.app db upgrade && gunicorn --bind 0.0.0.0:5000 'donor_outreach.app:create_app()'"]
+# --timeout must outlast a hung agent call (AGENT_TIMEOUT_S, tried twice) plus the v1 fallback;
+# otherwise gunicorn kills the worker and the message is never saved.
+# Workers rather than threads: the shared boto3 Session isn't thread-safe.
+CMD ["sh", "-c", "flask --app donor_outreach.app db upgrade && gunicorn --bind 0.0.0.0:5000 --workers 3 --timeout 180 'donor_outreach.app:create_app()'"]
