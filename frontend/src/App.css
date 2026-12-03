@@ -109,11 +109,104 @@ button:disabled {
 }
 
 .queue-item {
+  position: relative; /* anchors the button's stretched click area */
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text-h);
   overflow-wrap: anywhere;
+}
+
+.queue-item:hover {
+  border-color: var(--accent-border);
+}
+
+/* Selected: border and background, so the state doesn't rely on color alone. */
+.queue-item.selected {
+  border: 2px solid var(--accent);
+  padding: 15px;
+  background: var(--accent-bg);
+}
+
+/* Looks like the donor name, but it's a real button so it works with the keyboard. */
+.queue-item-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-h);
+}
+
+/* Stretch the button's click area over the whole card. */
+.queue-item-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.queue-item-button:focus-visible {
+  outline: none;
+}
+
+.queue-item-button:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Queue and detail side by side on wide screens, stacked on narrow ones. */
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .review-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .detail {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.detail {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.detail h2 {
+  margin: 0;
+}
+
+.detail h3 {
+  margin: 20px 0 4px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.detail-text {
+  margin: 0;
+  white-space: pre-wrap; /* keep the draft's paragraph breaks */
+}
+
+.detail-text.draft {
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+
+.detail-text.missing {
+  font-style: italic;
+  color: var(--text);
 }
 
 .queue-item-header {

@@ -1,17 +1,14 @@
 import { useReviewQueue } from "../api/hooks";
 import type { Message } from "../api/types";
+import MessageTags from "./MessageTags";
 
-const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
-
-function languageName(code: string) {
-  try {
-    return languageNames.of(code) ?? code;
-  } catch {
-    return code; // not a valid language code, so show it as it came
-  }
+interface ReviewQueueProps {
+  campaignId: number;
+  selectedMessageId: number | null;
+  onSelect: (messageId: number) => void;
 }
 
-function ReviewQueue({ campaignId }: { campaignId: number }) {
+function ReviewQueue({ campaignId, selectedMessageId, onSelect }: ReviewQueueProps) {
   const { data, isLoading, error, refetch } = useReviewQueue(campaignId);
 
   if (isLoading) return <p role="status">Loading messages…</p>;
@@ -37,7 +34,12 @@ function ReviewQueue({ campaignId }: { campaignId: number }) {
       ) : (
         <ul className="queue">
           {messages.map((message) => (
-            <QueueItem key={message.id} message={message} />
+            <QueueItem
+              key={message.id}
+              message={message}
+              isSelected={message.id === selectedMessageId}
+              onSelect={() => onSelect(message.id)}
+            />
           ))}
         </ul>
       )}
@@ -45,13 +47,28 @@ function ReviewQueue({ campaignId }: { campaignId: number }) {
   );
 }
 
-function QueueItem({ message }: { message: Message }) {
+interface QueueItemProps {
+  message: Message;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+function QueueItem({ message, isSelected, onSelect }: QueueItemProps) {
   const isForeign = message.original_language !== message.target_language;
 
   return (
-    <li className="queue-item">
+    <li className={isSelected ? "queue-item selected" : "queue-item"}>
       <div className="queue-item-header">
-        <strong>{message.donor_name}</strong>
+        {/* The button is the donor name; CSS stretches its click area over the whole card.
+            Keeping the label short means screen readers don't read the full message as the button name. */}
+        <button
+          type="button"
+          className="queue-item-button"
+          aria-pressed={isSelected}
+          onClick={onSelect}
+        >
+          {message.donor_name}
+        </button>
         <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString()}</time>
       </div>
 
@@ -63,15 +80,7 @@ function QueueItem({ message }: { message: Message }) {
         </p>
       )}
 
-      <div className="tags">
-        <span className="tag">{languageName(message.original_language)}</span>
-        {message.intent && <span className="tag">{message.intent}</span>}
-        {message.sentiment && (
-          <span className={`tag sentiment-${message.sentiment}`}>{message.sentiment}</span>
-        )}
-        {message.translated_text === null && <span className="tag warning">No translation</span>}
-        {!message.draft_reply && <span className="tag warning">No draft</span>}
-      </div>
+      <MessageTags message={message} />
     </li>
   );
 }
