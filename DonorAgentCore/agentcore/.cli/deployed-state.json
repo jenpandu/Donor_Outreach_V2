@@ -4,9 +4,9 @@
       "resources": {
         "runtimes": {
           "DonorAgent": {
-            "runtimeId": "DonorAgentCore_DonorAgent-ev7yoEA6UA",
-            "runtimeArn": "arn:aws:bedrock-agentcore:us-east-1:397345411365:runtime/DonorAgentCore_DonorAgent-ev7yoEA6UA",
-            "roleArn": "arn:aws:iam::397345411365:role/AgentCore-DonorAgentCore--ApplicationAgentDonorAgen-ZtFYO7wz5Fhk"
+            "runtimeId": "DonorAgentCore_DonorAgent-s9aCUj42Q8",
+            "runtimeArn": "arn:aws:bedrock-agentcore:us-east-1:397345411365:runtime/DonorAgentCore_DonorAgent-s9aCUj42Q8",
+            "roleArn": "arn:aws:iam::397345411365:role/AgentCore-DonorAgentCore--ApplicationAgentDonorAgen-PVH4IPL4GraG"
           }
         },
         "stackName": "AgentCore-DonorAgentCore-default",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useCampaigns } from "./api/hooks";
+import CampaignPicker from "./components/CampaignPicker";
 import InboundForm from "./components/InboundForm";
 import ReviewQueue from "./components/ReviewQueue";
 import "./App.css";
@@ -21,16 +22,7 @@ function App() {
     <main className="page">
       <header className="page-header">
         <h1>Donor Outreach</h1>
-        <label>
-          Campaign{" "}
-          <select value={campaignId} onChange={(e) => setSelectedId(Number(e.target.value))}>
-            {campaigns.map((campaign) => (
-              <option key={campaign.id} value={campaign.id}>
-                {campaign.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CampaignPicker campaigns={campaigns} value={campaignId} onChange={setSelectedId} />
       </header>
 
       <InboundForm campaignId={campaignId} />

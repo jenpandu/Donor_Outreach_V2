@@ -1,6 +1,6 @@
 import json, uuid, boto3
 
-ARN = "arn:aws:bedrock-agentcore:us-east-1:397345411365:runtime/DonorAgentCore_DonorAgent-ev7yoEA6UA"
+ARN = "arn:aws:bedrock-agentcore:us-east-1:397345411365:runtime/DonorAgentCore_DonorAgent-s9aCUj42Q8"
 client = boto3.client("bedrock-agentcore", region_name="us-east-1")
 
 resp = client.invoke_agent_runtime(
